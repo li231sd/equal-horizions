@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equal Horizons — Open-Source Assistive Technology</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+  :root{
+    --paper:#0E273F;
+    --paper-2:#123152;
+    --paper-3:#0A1F33;
+    --ink:#EAF2F8;
+    --ink-dim:#8CA7C0;
+    --line:rgba(234,242,248,0.16);
+    --line-faint:rgba(234,242,248,0.055);
+    --cyan:#7FD6EC;
+    --stamp:#E2572B;
+  }
+
+  *{ -webkit-font-smoothing:antialiased; }
+
+  body{
+    font-family:'IBM Plex Sans',sans-serif;
+    background-color:var(--paper);
+    color:var(--ink);
+    background-image:
+      repeating-linear-gradient(0deg, var(--line-faint) 0 1px, transparent 1px 96px),
+      repeating-linear-gradient(90deg, var(--line-faint) 0 1px, transparent 1px 96px),
+      repeating-linear-gradient(0deg, rgba(234,242,248,0.025) 0 1px, transparent 1px 24px),
+      repeating-linear-gradient(90deg, rgba(234,242,248,0.025) 0 1px, transparent 1px 24px);
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  .hairline{ border-color: var(--line); }
+
+  /* registration / target marks used as a recurring structural motif */
+  .reg-mark{ position:relative; }
+  .reg-mark::before, .reg-mark::after{
+    content:""; position:absolute; background:var(--line);
+  }
+  .reg-mark::before{ width:13px; height:1px; top:50%; left:50%; transform:translate(-50%,-50%); }
+  .reg-mark::after{ width:1px; height:13px; top:50%; left:50%; transform:translate(-50%,-50%); }
+
+  .corner{ position:absolute; width:16px; height:16px; }
+  .corner-tl{ top:-1px; left:-1px; border-top:1px solid var(--cyan); border-left:1px solid var(--cyan); }
+  .corner-tr{ top:-1px; right:-1px; border-top:1px solid var(--cyan); border-right:1px solid var(--cyan); }
+  .corner-bl{ bottom:-1px; left:-1px; border-bottom:1px solid var(--cyan); border-left:1px solid var(--cyan); }
+  .corner-br{ bottom:-1px; right:-1px; border-bottom:1px solid var(--cyan); border-right:1px solid var(--cyan); }
+
+  .stamp-btn{
+    font-family:'IBM Plex Mono',monospace;
+    border:1px solid var(--stamp);
+    color:var(--stamp);
+    letter-spacing:0.08em;
+    position:relative;
+    transition: all .2s ease;
+  }
+  .stamp-btn:hover{ background:rgba(226,87,43,0.1); }
+  .stamp-btn::before{
+    content:"";
+    position:absolute; inset:3px;
+    border:1px solid rgba(226,87,43,0.35);
+    pointer-events:none;
+  }
+
+  .btn-outline{
+    font-family:'IBM Plex Mono',monospace;
+    border:1px solid var(--line);
+    color:var(--ink);
+    letter-spacing:0.05em;
+    transition: all .2s ease;
+  }
+  .btn-outline:hover{ border-color:var(--cyan); color:var(--cyan); }
+
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--cyan); outline-offset:3px;
+  }
+
+  .scanline{
+    position:absolute; left:0; right:0; height:1px;
+    background:linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity:0.55;
+    animation: scan 4.5s linear infinite;
+  }
+  @keyframes scan{
+    0%{ top:6%; opacity:0; }
+    8%{ opacity:0.6; }
+    92%{ opacity:0.6; }
+    100%{ top:94%; opacity:0; }
+  }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+  .blink{ animation: blink 1.8s ease-in-out infinite; }
+
+  @media (prefers-reduced-motion: reduce){
+    .scanline, .blink{ animation:none !important; }
+  }
+
+  .titleblock td{ border:1px solid var(--line); padding:6px 10px; }
+  .titleblock .label{ font-size:9px; letter-spacing:0.12em; color:var(--ink-dim); }
+  .titleblock .value{ font-size:11px; color:var(--ink); }
+
+  table.bom th, table.bom td{ border-bottom:1px solid var(--line-faint); }
+</style>
+</head>
+<body class="selection:bg-[color:var(--cyan)] selection:text-[#0E273F] overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="border-b hairline sticky top-0 bg-[#0E273F]/92 backdrop-blur-md z-50">
+    <div class="max-w-7xl mx-auto px-6 h-[72px] flex items-center justify-between">
+      <a href="#" class="mono text-[13px] font-semibold tracking-[0.25em] text-[color:var(--ink)] flex items-center gap-2">
+        <!-- <span class="w-2 h-2 rounded-full border border-[color:var(--cyan)]"></span> -->
+        EQUAL HORIZONS
+      </a>
+      <nav class="hidden md:flex items-center gap-9 mono text-[11px] tracking-[0.12em] uppercase text-[color:var(--ink-dim)]">
+        <a href="#mission" class="hover:text-[color:var(--cyan)] transition-colors">Mission</a>
+        <a href="#build" class="hover:text-[color:var(--cyan)] transition-colors">The Build</a>
+        <a href="#involved" class="hover:text-[color:var(--cyan)] transition-colors">Get Involved</a>
+      </nav>
+      <a href="#involved" class="stamp-btn px-5 py-2 text-[11px]">
+        DONATE
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <main class="max-w-7xl mx-auto px-6 pt-14 pb-24">
+
+    <!-- title block, like the metadata strip on a real drawing sheet -->
+    <table class="titleblock w-full max-w-2xl border-collapse mb-14 text-left">
+      <tr>
+        <td class="label" style="width:16%">ORG</td>
+        <td class="value" style="width:30%">EQUAL HORIZONS</td>
+        <td class="label" style="width:16%">STATUS</td>
+        <td class="value" style="width:14%">NONPROFIT</td>
+        <td class="label" style="width:12%">FOCUS</td>
+        <td class="value">OPEN ASSISTIVE</td>
+      </tr>
+    </table>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+      <div class="lg:col-span-6 space-y-8">
+        <h1 class="text-[42px] md:text-[54px] font-normal tracking-tight text-white leading-[1.14]">
+          Assistive tech,<br>built in <span class="text-[color:var(--cyan)]">the open.</span>
+        </h1>
+
+        <p class="text-[color:var(--ink-dim)] text-[15px] leading-relaxed max-w-lg">
+          Equal Horizons is a nonprofit designing assistive hardware with public schematics, off-the-shelf parts, and no patents standing between someone and a repair. Our first build, Aura Clip, is a $40 captioning HUD for glasses — the commercial version of the same idea costs $1,200.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-4 pt-2">
+          <a href="#involved" class="stamp-btn px-7 py-3.5 text-[12px]">DONATE →</a>
+          <a href="#build" class="btn-outline px-7 py-3.5 text-[12px]">SEE THE BUILD</a>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6 pt-8 border-t hairline max-w-md mono">
+          <div>
+            <div class="text-[20px] text-white">$40</div>
+            <div class="text-[9px] text-[color:var(--ink-dim)] tracking-[0.15em] uppercase mt-1">Kit Cost</div>
+          </div>
+          <div>
+            <div class="text-[20px] text-white">Open</div>
+            <div class="text-[9px] text-[color:var(--ink-dim)] tracking-[0.15em] uppercase mt-1">Every Schematic</div>
+          </div>
+          <div>
+            <div class="text-[20px] text-white">1</div>
+            <div class="text-[9px] text-[color:var(--ink-dim)] tracking-[0.15em] uppercase mt-1">Build Shipped</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HUD instrument readout -->
+      <div class="lg:col-span-6">
+        <div class="relative border hairline p-6 md:p-7" style="background:var(--paper-2)">
+          <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+          <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+
+          <div class="flex items-center justify-between border-b hairline pb-4 mb-6 mono text-[10px] tracking-[0.15em]">
+            <div class="flex items-center gap-2 text-[color:var(--cyan)]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--cyan)] blink"></span>
+              HUD LINK ACTIVE
+            </div>
+            <div class="text-[color:var(--ink-dim)]">BATT 88% · 0.42" OLED</div>
+          </div>
+
+          <div class="relative overflow-hidden border hairline px-7 py-9 min-h-[210px] flex flex-col justify-between" style="background:var(--paper-3)">
+            <div class="scanline"></div>
+            <div class="reg-mark absolute top-3 left-3 w-4 h-4"></div>
+            <div class="reg-mark absolute top-3 right-3 w-4 h-4"></div>
+            <div class="reg-mark absolute bottom-3 left-3 w-4 h-4"></div>
+            <div class="reg-mark absolute bottom-3 right-3 w-4 h-4"></div>
+
+            <span class="mono text-[9px] text-[color:var(--ink-dim)] tracking-[0.2em] uppercase">Incoming stream</span>
+            <p class="text-[19px] md:text-[21px] font-light text-[color:var(--cyan)] leading-relaxed my-5">
+              "Yeah, let's grab coffee — the place down the street is still open."
+            </p>
+            <div class="flex items-center justify-between pt-3 border-t hairline mono text-[9px] text-[color:var(--ink-dim)] tracking-[0.1em]">
+              <span>SPEAKER 01 · ACTIVE</span>
+              <span>LATENCY 180MS</span>
+            </div>
+          </div>
+
+          <p class="text-[12px] text-[color:var(--ink-dim)] leading-relaxed font-light mt-5">
+            <span class="text-[color:var(--ink)]">What the wearer sees:</span> text bounced off a $10 beamsplitter film onto a micro-OLED, sitting in the upper edge of your field of view. Readable outdoors, doesn't block the person you're looking at.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mission -->
+  <section id="mission" class="border-t hairline py-24">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="max-w-2xl mb-16">
+        <h2 class="mono text-[11px] tracking-[0.2em] text-[color:var(--cyan)] uppercase mb-3">What we're for</h2>
+        <h3 class="text-[30px] md:text-[38px] font-normal text-white">Three things we don't compromise on</h3>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-px" style="background:var(--line)">
+        <div class="p-8" style="background:var(--paper)">
+          <div class="mono text-[10px] text-[color:var(--cyan)] tracking-[0.15em] mb-6 uppercase">Principle — Open</div>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed">
+            Every schematic, firmware repo, and bill of materials is public from day one. Nothing about how our hardware works is proprietary, ever.
+          </p>
+        </div>
+        <div class="p-8" style="background:var(--paper)">
+          <div class="mono text-[10px] text-[color:var(--cyan)] tracking-[0.15em] mb-6 uppercase">Principle — Repairable</div>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed">
+            If a part fails, you print or solder a new one that same day. No unit we build ever needs to be mailed back to us.
+          </p>
+        </div>
+        <div class="p-8" style="background:var(--paper)">
+          <div class="mono text-[10px] text-[color:var(--cyan)] tracking-[0.15em] mb-6 uppercase">Principle — Free First</div>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed">
+            Kits go to people who can't afford a $1,200 device before they go to anyone else. Donations fund that queue, not margin.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Get Involved -->
+  <section id="involved" class="border-t hairline py-24" style="background:var(--paper-3)">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="max-w-2xl mb-14">
+        <h2 class="mono text-[11px] tracking-[0.2em] text-[color:var(--cyan)] uppercase mb-3">Get involved</h2>
+        <h3 class="text-[30px] md:text-[38px] font-normal text-white">Two ways to help, both equally useful</h3>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-px max-w-5xl" style="background:var(--line)">
+        <div class="p-9" style="background:var(--paper-3)">
+          <div class="mono text-[10px] text-[color:var(--stamp)] tracking-[0.15em] mb-5 uppercase">Fund a kit</div>
+          <h4 class="text-[20px] text-white mb-3">Donate</h4>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed mb-7">
+            We're entirely volunteer-run, so every dollar goes to parts. $25 covers one full Aura Clip kit for someone on our waitlist who can't afford or print one themselves.
+          </p>
+          <a href="#" class="stamp-btn inline-flex px-6 py-3 text-[12px]">DONATE →</a>
+        </div>
+        <div class="p-9" style="background:var(--paper-3)">
+          <div class="mono text-[10px] text-[color:var(--cyan)] tracking-[0.15em] mb-5 uppercase">Bring a skill</div>
+          <h4 class="text-[20px] text-white mb-3">Volunteer</h4>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed mb-7">
+            We need firmware engineers, optics people, occupational therapists who can pressure-test fit and comfort, and anyone with a printer and a free Saturday.
+          </p>
+          <a href="https://discord.com" target="_blank" class="btn-outline inline-flex px-6 py-3 text-[12px]">JOIN THE DISCORD →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The Build -->
+  <section id="build" class="border-t hairline py-20">
+    <div class="max-w-7xl mx-auto px-6">
+      <table class="titleblock w-full max-w-2xl border-collapse mb-10 text-left">
+        <tr>
+          <td class="label" style="width:20%">PROJECT</td>
+          <td class="value" style="width:30%">AURA&#8209;CLIP</td>
+          <td class="label" style="width:15%">REV</td>
+          <td class="value" style="width:10%">C</td>
+          <td class="label" style="width:15%">LICENSE</td>
+          <td class="value">CERN&#8209;OHL</td>
+        </tr>
+      </table>
+      <h2 class="mono text-[11px] tracking-[0.2em] text-[color:var(--cyan)] uppercase mb-3">Our first build</h2>
+      <h3 class="text-[30px] md:text-[38px] font-normal text-white max-w-2xl leading-tight">A $40 captioning HUD for glasses you already own</h3>
+      <p class="text-[color:var(--ink-dim)] text-[14px] max-w-xl leading-relaxed mt-4">
+        This is what "open assistive hardware" looks like in practice — the specific thing we spent the last year designing, testing, and giving away.
+      </p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="optics" class="border-t hairline py-24" style="background:var(--paper-3)">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="max-w-2xl mb-16">
+        <h2 class="mono text-[11px] tracking-[0.2em] text-[color:var(--cyan)] uppercase mb-3">Assembly</h2>
+        <h3 class="text-[32px] md:text-[38px] font-normal text-white">Three moves, one evening</h3>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-px" style="background:var(--line)">
+        <div class="p-8" style="background:var(--paper-3)">
+          <div class="mono text-[11px] text-[color:var(--ink-dim)] tracking-[0.15em] mb-6">FIG. 1</div>
+          <h4 class="text-[17px] text-white mb-3">Clip it on</h4>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed">
+            The printed housing clips onto either temple arm of glasses you already own. A small hinge lets you angle the beam until it lands on your eye.
+          </p>
+        </div>
+        <div class="p-8" style="background:var(--paper-3)">
+          <div class="mono text-[11px] text-[color:var(--ink-dim)] tracking-[0.15em] mb-6">FIG. 2</div>
+          <h4 class="text-[17px] text-white mb-3">Pair it</h4>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed">
+            Connect over Bluetooth LE to the companion app. Speech-to-text runs on-device, or through whichever API you're comfortable trusting with audio.
+          </p>
+        </div>
+        <div class="p-8" style="background:var(--paper-3)">
+          <div class="mono text-[11px] text-[color:var(--ink-dim)] tracking-[0.15em] mb-6">FIG. 3</div>
+          <h4 class="text-[17px] text-white mb-3">Read, don't stare</h4>
+          <p class="text-[color:var(--ink-dim)] text-[13.5px] leading-relaxed">
+            Captions scroll in your peripheral vision, so you keep eye contact with the person talking instead of dropping to a phone screen.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison -->
+  <section id="comparison" class="py-24">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="max-w-3xl mb-14">
+        <h2 class="mono text-[11px] tracking-[0.2em] text-[color:var(--cyan)] uppercase mb-3">Spec comparison</h2>
+        <h3 class="text-[30px] md:text-[42px] font-normal text-white mb-4">$1,200 is a lot to pay for a clip</h3>
+        <p class="text-[color:var(--ink-dim)] text-[14px] max-w-xl leading-relaxed">
+          Commercial captioning glasses work fine. They're also expensive, and if a part fails you're mailing the unit back and waiting. We wanted something anyone with a $200 printer could build, and fix, themselves.
+        </p>
+      </div>
+
+      <div class="border hairline max-w-5xl">
+        <div class="grid grid-cols-1 md:grid-cols-12 border-b hairline mono text-[10px] tracking-[0.12em] text-[color:var(--ink-dim)] uppercase p-5" style="background:var(--paper-2)">
+          <div class="md:col-span-6">Parameter</div>
+          <div class="md:col-span-3 mt-3 md:mt-0">Commercial</div>
+          <div class="md:col-span-3 mt-1 md:mt-0 text-[color:var(--cyan)]">Aura Clip</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 border-b hairline p-5 text-[14px]">
+          <div class="md:col-span-6">
+            <strong class="text-white block md:inline">Cost</strong>
+            <p class="text-[11px] text-[color:var(--ink-dim)] mt-1">Full hardware kit.</p>
+          </div>
+          <div class="md:col-span-3 mt-2 md:mt-0 text-[color:var(--ink-dim)] flex items-center">$800 – $1,500</div>
+          <div class="md:col-span-3 mt-1 md:mt-0 font-semibold flex items-center text-[color:var(--cyan)]">Under $40</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 border-b hairline p-5 text-[14px]">
+          <div class="md:col-span-6">
+            <strong class="text-white block md:inline">Schematics &amp; firmware</strong>
+            <p class="text-[11px] text-[color:var(--ink-dim)] mt-1">Can you see how it actually works?</p>
+          </div>
+          <div class="md:col-span-3 mt-2 md:mt-0 text-[color:var(--ink-dim)] flex items-center">Closed</div>
+          <div class="md:col-span-3 mt-1 md:mt-0 font-semibold flex items-center text-[color:var(--cyan)]">Public repo, CERN-OHL</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 border-b hairline p-5 text-[14px]">
+          <div class="md:col-span-6">
+            <strong class="text-white block md:inline">If a part breaks</strong>
+            <p class="text-[11px] text-[color:var(--ink-dim)] mt-1">Say the hinge clip snaps.</p>
+          </div>
+          <div class="md:col-span-3 mt-2 md:mt-0 text-[color:var(--ink-dim)] flex items-center">RMA, then a 2–4 week wait</div>
+          <div class="md:col-span-3 mt-1 md:mt-0 font-semibold flex items-center text-white">Reprint it, ~30 min</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 p-5 text-[14px]">
+          <div class="md:col-span-6">
+            <strong class="text-white block md:inline">Speech-to-text backend</strong>
+            <p class="text-[11px] text-[color:var(--ink-dim)] mt-1">Where does your voice data go?</p>
+          </div>
+          <div class="md:col-span-3 mt-2 md:mt-0 text-[color:var(--ink-dim)] flex items-center">Locked to one vendor</div>
+          <div class="md:col-span-3 mt-1 md:mt-0 font-semibold flex items-center text-white">Whisper, cloud API, or local model</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOM -->
+  <section id="bom" class="py-24 border-t hairline" style="background:var(--paper-3)">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <div class="lg:col-span-5 space-y-6">
+          <h2 class="mono text-[11px] tracking-[0.2em] text-[color:var(--cyan)] uppercase">Bill of materials</h2>
+          <h3 class="text-[28px] md:text-[32px] font-normal text-white leading-tight">Buy five parts.<br>Print the rest.</h3>
+          <p class="text-[color:var(--ink-dim)] leading-relaxed text-[13.5px]">
+            Every listed part is stock — Adafruit, AliExpress, or your local electronics shop will all carry it. You'll want a soldering iron and a free evening; nothing on this list is exotic.
+          </p>
+          <a href="https://github.com" target="_blank" class="stamp-btn inline-flex items-center gap-2 px-6 py-3 text-[12px] mt-2">
+            CLONE THE REPO →
+          </a>
+        </div>
+
+        <div class="lg:col-span-7">
+          <table class="bom w-full text-left border-collapse">
+            <thead>
+              <tr class="mono text-[9px] tracking-[0.12em] uppercase text-[color:var(--ink-dim)]">
+                <th class="py-3 pr-3">Ref</th>
+                <th class="py-3 pr-3">Component</th>
+                <th class="py-3 pr-3 hidden sm:table-cell">Notes</th>
+                <th class="py-3 text-right">Cost</th>
+              </tr>
+            </thead>
+            <tbody class="text-[13.5px]">
+              <tr>
+                <td class="py-4 pr-3 mono text-[color:var(--ink-dim)]">U1</td>
+                <td class="py-4 pr-3 text-white">ESP32-C3 / nRF52840</td>
+                <td class="py-4 pr-3 text-[color:var(--ink-dim)] text-[12px] hidden sm:table-cell">Runs BLE, drives the display</td>
+                <td class="py-4 text-right text-[color:var(--cyan)] mono">$5–10</td>
+              </tr>
+              <tr>
+                <td class="py-4 pr-3 mono text-[color:var(--ink-dim)]">U2</td>
+                <td class="py-4 pr-3 text-white">0.42" OLED, SSD1306/1327</td>
+                <td class="py-4 pr-3 text-[color:var(--ink-dim)] text-[12px] hidden sm:table-cell">Small, bright enough outdoors</td>
+                <td class="py-4 text-right text-[color:var(--cyan)] mono">$3–8</td>
+              </tr>
+              <tr>
+                <td class="py-4 pr-3 mono text-[color:var(--ink-dim)]">Y1</td>
+                <td class="py-4 pr-3 text-white">Beamsplitter film / thin acrylic</td>
+                <td class="py-4 pr-3 text-[color:var(--ink-dim)] text-[12px] hidden sm:table-cell">Reflects text into the eye</td>
+                <td class="py-4 text-right text-[color:var(--cyan)] mono">$5–15</td>
+              </tr>
+              <tr>
+                <td class="py-4 pr-3 mono text-[color:var(--ink-dim)]">B1</td>
+                <td class="py-4 pr-3 text-white">TP4056 charger + 100–150mAh LiPo</td>
+                <td class="py-4 pr-3 text-[color:var(--ink-dim)] text-[12px] hidden sm:table-cell">Draw is tiny — small cell is plenty</td>
+                <td class="py-4 text-right text-[color:var(--cyan)] mono">$4–8</td>
+              </tr>
+              <tr>
+                <td class="py-4 pr-3 mono text-[color:var(--ink-dim)]">H1</td>
+                <td class="py-4 pr-3 text-white">Housing, hinge &amp; clip, PLA</td>
+                <td class="py-4 pr-3 text-[color:var(--ink-dim)] text-[12px] hidden sm:table-cell">Plus two M2 screws</td>
+                <td class="py-4 text-right text-[color:var(--cyan)] mono">$1–3</td>
+              </tr>
+              <tr>
+                <td class="py-4 pr-3 mono text-[color:var(--ink-dim)] font-semibold text-[color:var(--ink)]">TOTAL</td>
+                <td class="py-4 pr-3"></td>
+                <td class="py-4 pr-3 hidden sm:table-cell"></td>
+                <td class="py-4 text-right text-white mono font-semibold">$18–44</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t hairline py-24 text-center relative" style="background:var(--paper-3)">
+    <div class="max-w-3xl mx-auto px-6 space-y-8">
+      <h2 class="text-[32px] md:text-[46px] font-normal text-white tracking-tight leading-tight">
+        This is our first build.<br>If it goes well, there'll be a second.
+      </h2>
+      <p class="text-[color:var(--ink-dim)] max-w-lg mx-auto text-[14px] leading-relaxed">
+        Aura Clip is where Equal Horizons is putting all its energy right now. Every donation and every volunteer hour goes toward getting kits into more hands — and toward whatever we build next.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+        <a href="#involved" class="stamp-btn px-8 py-3.5 text-[12px] w-full sm:w-auto">DONATE</a>
+        <a href="https://github.com" target="_blank" class="btn-outline px-8 py-3.5 text-[12px] w-full sm:w-auto">STAR ON GITHUB</a>
+      </div>
+
+      <table class="titleblock w-full max-w-2xl mx-auto border-collapse mt-16 text-left">
+        <tr>
+          <td class="label" style="width:22%">SHEET</td>
+          <td class="value" style="width:14%">1 OF 1</td>
+          <td class="label" style="width:22%">DATE</td>
+          <td class="value" style="width:20%">2026</td>
+          <td class="label" style="width:12%">© EH</td>
+          <td class="value"></td>
+        </tr>
+      </table>
+    </div>
+  </footer>
+
+</body>
+</html>
